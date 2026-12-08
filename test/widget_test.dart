@@ -5,71 +5,70 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:kantin_informatika/data_dummy.dart';
-import 'package:kantin_informatika/form_pesanan.dart';
-import 'package:kantin_informatika/keranjang_state.dart';
-import 'package:kantin_informatika/layanan_api.dart';
+import 'package:kantin_informatika/state/data_dummy.dart';
+import 'package:kantin_informatika/screens/form_pesanan.dart';
+import 'package:kantin_informatika/state/keranjang_state.dart';
+import 'package:kantin_informatika/services/api_service.dart';
 import 'package:kantin_informatika/main.dart';
-import 'package:kantin_informatika/menu_state.dart';
-import 'package:kantin_informatika/menu.dart';
-import 'package:kantin_informatika/navigasi_state.dart';
+import 'package:kantin_informatika/state/menu_state.dart';
+import 'package:kantin_informatika/models/menu.dart';
+import 'package:kantin_informatika/state/navigasi_state.dart';
 import 'package:provider/provider.dart';
 
-Future<void> pumpKantin(
-  WidgetTester tester, {
-  http.Client? client,
-}) async {
+Future<void> pumpKantin(WidgetTester tester, {http.Client? client}) async {
   await tester.pumpWidget(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => KeranjangState()),
         Provider<LayananApi>(
           create: (_) => LayananApi(
-            client: client ?? MockClient((request) async {
-              if (request.url.path == '/api/pesanan') {
-                final draft =
-                    jsonDecode(request.body) as Map<String, dynamic>;
-                return http.Response(
-                  jsonEncode({
-                    'status': 'berhasil',
-                    'message': 'Pesanan berhasil dibuat',
-                    'data': {
-                      'id': 1,
-                      'nama_pembeli': draft['nama_pembeli'],
-                      'total': 15000,
-                      'item': draft['item'],
-                    },
-                  }),
-                  201,
-                  headers: {'content-type': 'application/json'},
-                );
-              }
+            client:
+                client ??
+                MockClient((request) async {
+                  if (request.url.path == '/api/pesanan') {
+                    final draft =
+                        jsonDecode(request.body) as Map<String, dynamic>;
+                    return http.Response(
+                      jsonEncode({
+                        'status': 'berhasil',
+                        'message': 'Pesanan berhasil dibuat',
+                        'data': {
+                          'id': 1,
+                          'nama_pembeli': draft['nama_pembeli'],
+                          'total': 15000,
+                          'item': draft['item'],
+                        },
+                      }),
+                      201,
+                      headers: {'content-type': 'application/json'},
+                    );
+                  }
 
-              if (request.url.path == '/api/menu') {
-                return http.Response(
-                  jsonEncode({
-                    'status': 'berhasil',
-                    'message': 'Data menu berhasil diambil',
-                    'data': muatMenuBanyak()
-                        .map(
-                          (menu) => {
-                            'id': menu.id,
-                            'nama': menu.nama,
-                            'harga': menu.harga,
-                            'kategori': menu.kategori,
-                            'tersedia': menu.tersedia,
-                            'catatan': menu.catatan,
-                          },
-                        )
-                        .toList(),
-                  }),
-                  200,
-                  headers: {'content-type': 'application/json'},
-                );
-              }
+                  if (request.url.path == '/api/menu') {
+                    return http.Response(
+                      jsonEncode({
+                        'status': 'berhasil',
+                        'message': 'Data menu berhasil diambil',
+                        'data': muatMenuBanyak()
+                            .map(
+                              (menu) => {
+                                'id': menu.id,
+                                'nama': menu.nama,
+                                'harga': menu.harga,
+                                'kategori': menu.kategori,
+                                'tersedia': menu.tersedia,
+                                'catatan': menu.catatan,
+                              },
+                            )
+                            .toList(),
+                      }),
+                      200,
+                      headers: {'content-type': 'application/json'},
+                    );
+                  }
 
-              return http.Response('Not found', 404);
-            }),
+                  return http.Response('Not found', 404);
+                }),
           ),
           dispose: (_, layananApi) => layananApi.close(),
         ),
@@ -128,9 +127,8 @@ void main() {
             dispose: (_, layananApi) => layananApi.close(),
           ),
           ChangeNotifierProvider(
-            create: (context) => menuState = MenuState(
-              layananApi: context.read<LayananApi>(),
-            ),
+            create: (context) =>
+                menuState = MenuState(layananApi: context.read<LayananApi>()),
           ),
           ChangeNotifierProvider(create: (_) => NavigasiState()),
         ],
@@ -374,6 +372,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('galat validasi server tampil di bawah kolom nama', (
+    tester,
+  ) async {
+    final klien = MockClient((request) async {
+      if (request.url.path == '/api/menu') {
+        return http.Response(
+          jsonEncode({
+            'status': 'berhasil',
+            'message': 'Data menu berhasil diambil',
+            'data': [
+              {
+                'id': 42,
+                'nama': 'Nasi Goreng',
+                'harga': 15000,
+                'kategori': 'makanan',
+                'tersedia': true,
+                'catatan': null,
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+
+      return http.Response(
+        jsonEncode({
+          'status': 'gagal',
+          'message': 'Data yang dikirim tidak sah',
+          'errors': {
+            'nama_pembeli': ['Nama pembeli wajib diisi oleh server'],
+          },
+        }),
+        422,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+
+    await pumpKantin(tester, client: klien);
+    await tester.tap(find.text('Nasi Goreng'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah melalui form'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('nama-pemesan')), 'Budi');
+    await tester.enterText(find.byKey(const ValueKey('jumlah-porsi')), '1');
+    await tester.tap(find.text('Kirim pesanan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nama pembeli wajib diisi oleh server'), findsOneWidget);
+    expect(find.text('Data yang dikirim tidak sah'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('kartu memilih susunan sempit dan lebar sesuai breakpoint', (
     tester,
   ) async {
@@ -465,10 +516,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const ValueKey('nama-pemesan')), 'Ayu');
-    await tester.enterText(
-      find.byKey(const ValueKey('jumlah-porsi')),
-      '3',
-    );
+    await tester.enterText(find.byKey(const ValueKey('jumlah-porsi')), '3');
     await tester.tap(find.text('Kirim pesanan'));
     await tester.pumpAndSettle();
     expect(find.text('Di keranjang: 3 porsi'), findsOneWidget);

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'detail_menu_state.dart';
+import '../state/detail_menu_state.dart';
 import 'form_pesanan.dart';
-import 'keranjang_state.dart';
-import 'menu.dart';
+import '../state/keranjang_state.dart';
+import '../models/menu.dart';
 
 class HalamanRinciMenu extends StatelessWidget {
   const HalamanRinciMenu({super.key, required this.menu});

@@ -22,8 +22,5 @@ class ItemDraft {
   final int menuId;
   final int porsi;
 
-  Map<String, dynamic> toJson() => {
-    'menu_id': menuId,
-    'porsi': porsi,
-  };
+  Map<String, dynamic> toJson() => {'menu_id': menuId, 'porsi': porsi};
 }

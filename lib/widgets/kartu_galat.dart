@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 
 class KartuGalat extends StatelessWidget {
-  const KartuGalat({
-    super.key,
-    required this.pesan,
-    required this.onCobaLagi,
-  });
+  const KartuGalat({super.key, required this.pesan, required this.onCobaLagi});
 
   final String pesan;
   final VoidCallback onCobaLagi;
@@ -22,10 +18,7 @@ class KartuGalat extends StatelessWidget {
             const SizedBox(height: 12),
             Text(pesan, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            FilledButton(
-              onPressed: onCobaLagi,
-              child: const Text('Coba lagi'),
-            ),
+            FilledButton(onPressed: onCobaLagi, child: const Text('Coba lagi')),
           ],
         ),
       ),

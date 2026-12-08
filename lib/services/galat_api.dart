@@ -9,8 +9,7 @@ class GagalJaringan extends GagalApi {
 }
 
 class GagalValidasi extends GagalApi {
-  GagalValidasi(this.kolom)
-      : super('Periksa kembali isian Anda');
+  GagalValidasi(this.kolom) : super('Periksa kembali isian Anda');
 
   final Map<String, List<String>> kolom;
 }

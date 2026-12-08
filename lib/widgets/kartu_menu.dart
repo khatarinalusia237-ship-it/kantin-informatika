@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'menu.dart';
+import '../models/menu.dart';
 
 class KartuMenuPetak extends StatelessWidget {
   const KartuMenuPetak({super.key, required this.menu, this.onTap});

@@ -3,11 +3,12 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'draft_pesanan.dart';
+import '../models/draft_pesanan.dart';
 import 'galat_api.dart';
-import 'konfigurasi.dart';
-import 'menu.dart';
-import 'pesanan.dart';
+import '../config/konfigurasi.dart';
+import '../models/menu.dart';
+import 'pengecualian_jaringan.dart';
+import '../models/pesanan.dart';
 
 class LayananApi {
   LayananApi({http.Client? client}) : _client = client ?? http.Client();
@@ -32,9 +33,7 @@ class LayananApi {
 
     final tubuh = jsonDecode(tanggapan.body) as Map<String, dynamic>;
     final data = tubuh['data'] as List<dynamic>;
-    return data
-        .map((e) => Menu.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return data.map((e) => Menu.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   Future<Pesanan> kirimPesanan(
@@ -61,15 +60,18 @@ class LayananApi {
     _lemparGalat(tanggapan);
   }
 
-  Future<http.Response> _kirim(
-    Future<http.Response> Function() aksi,
-  ) async {
+  Future<http.Response> _kirim(Future<http.Response> Function() aksi) async {
     try {
       return await aksi().timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw GagalJaringan('Server tidak menjawab dalam 10 detik');
     } on http.ClientException {
       throw GagalJaringan('Sambungan terputus');
+    } catch (error) {
+      if (adalahSocketException(error)) {
+        throw GagalJaringan('Tidak ada sambungan ke server');
+      }
+      rethrow;
     }
   }
 
@@ -78,10 +80,7 @@ class LayananApi {
     try {
       tubuh = jsonDecode(tanggapan.body) as Map<String, dynamic>;
     } catch (_) {
-      throw GagalServer(
-        tanggapan.statusCode,
-        'Tanggapan server tidak terbaca',
-      );
+      throw GagalServer(tanggapan.statusCode, 'Tanggapan server tidak terbaca');
     }
 
     final pesan = tubuh['message'] as String? ?? 'Galat di server';

@@ -18,8 +18,7 @@ class Pesanan {
   factory Pesanan.fromJson(Map<String, dynamic> json) {
     final itemMentah = json['item'];
     final menuJson = json['menu'] as Map<String, dynamic>?;
-    final itemPertama =
-        itemMentah is List && itemMentah.isNotEmpty
+    final itemPertama = itemMentah is List && itemMentah.isNotEmpty
         ? itemMentah.first as Map<String, dynamic>
         : null;
 

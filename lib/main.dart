@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'halaman_menu.dart'
+import 'screens/halaman_menu.dart'
     show warnaHitam, warnaPanel, warnaPink, warnaPinkMuda;
-import 'halaman_tentang.dart';
-import 'halaman_utama.dart';
-import 'keranjang_state.dart';
-import 'jalur.dart';
-import 'layanan_api.dart';
-import 'menu_state.dart';
-import 'navigasi_state.dart';
+import 'screens/halaman_tentang.dart';
+import 'screens/halaman_utama.dart';
+import 'state/keranjang_state.dart';
+import 'navigation/jalur.dart';
+import 'services/api_service.dart';
+import 'state/menu_state.dart';
+import 'state/navigasi_state.dart';
 
-export 'halaman_menu.dart'
+export 'screens/halaman_menu.dart'
     show
         KartuMenu,
         formatRupiah,

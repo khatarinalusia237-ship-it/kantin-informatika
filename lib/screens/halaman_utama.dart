@@ -3,9 +3,9 @@ import 'package:provider/provider.dart';
 
 import 'halaman_keranjang.dart';
 import 'halaman_menu.dart';
-import 'jalur.dart';
-import 'lencana_keranjang.dart';
-import 'navigasi_state.dart';
+import '../navigation/jalur.dart';
+import '../widgets/lencana_keranjang.dart';
+import '../state/navigasi_state.dart';
 
 class HalamanUtama extends StatelessWidget {
   const HalamanUtama({super.key});
@@ -44,10 +44,7 @@ class HalamanUtama extends StatelessWidget {
             icon: Icon(Icons.restaurant_menu),
             label: 'Menu',
           ),
-          NavigationDestination(
-            icon: LencanaKeranjang(),
-            label: 'Keranjang',
-          ),
+          NavigationDestination(icon: LencanaKeranjang(), label: 'Keranjang'),
           NavigationDestination(icon: Icon(Icons.person), label: 'Akun'),
         ],
       ),

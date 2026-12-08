@@ -1,11 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:kantin_informatika/draft_pesanan.dart';
-import 'package:kantin_informatika/galat_api.dart';
-import 'package:kantin_informatika/layanan_api.dart';
+import 'package:kantin_informatika/models/draft_pesanan.dart';
+import 'package:kantin_informatika/services/galat_api.dart';
+import 'package:kantin_informatika/services/api_service.dart';
 
 void main() {
   test('ambilMenu mengurai bentuk kontrak backend kantin', () async {
@@ -118,5 +120,131 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('SocketException diterjemahkan menjadi galat jaringan', () async {
+    final api = LayananApi(
+      client: MockClient((_) async {
+        throw const SocketException('Connection refused');
+      }),
+    );
+    addTearDown(api.close);
+
+    await expectLater(
+      api.ambilMenu(),
+      throwsA(
+        isA<GagalJaringan>().having(
+          (error) => error.pesan,
+          'pesan',
+          'Tidak ada sambungan ke server',
+        ),
+      ),
+    );
+  });
+
+  test('TimeoutException diterjemahkan menjadi galat timeout', () async {
+    final api = LayananApi(
+      client: MockClient((_) async {
+        throw TimeoutException('request timed out');
+      }),
+    );
+    addTearDown(api.close);
+
+    await expectLater(
+      api.ambilMenu(),
+      throwsA(
+        isA<GagalJaringan>().having(
+          (error) => error.pesan,
+          'pesan',
+          'Server tidak menjawab dalam 10 detik',
+        ),
+      ),
+    );
+  });
+
+  test(
+    'ClientException diterjemahkan menjadi galat sambungan terputus',
+    () async {
+      final api = LayananApi(
+        client: MockClient((_) async {
+          throw http.ClientException('Connection closed');
+        }),
+      );
+      addTearDown(api.close);
+
+      await expectLater(
+        api.ambilMenu(),
+        throwsA(
+          isA<GagalJaringan>().having(
+            (error) => error.pesan,
+            'pesan',
+            'Sambungan terputus',
+          ),
+        ),
+      );
+    },
+  );
+
+  test('status 409 diterjemahkan menjadi galat konflik', () async {
+    final api = LayananApi(
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'status': 'gagal',
+            'message': 'Menu sedang tidak tersedia',
+          }),
+          409,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
+    addTearDown(api.close);
+
+    await expectLater(
+      api.ambilMenu(),
+      throwsA(
+        isA<GagalKonflik>().having(
+          (error) => error.pesan,
+          'pesan',
+          'Menu sedang tidak tersedia',
+        ),
+      ),
+    );
+  });
+
+  test(
+    'respons HTML status 500 menjadi galat server, bukan FormatException',
+    () async {
+      final api = LayananApi(
+        client: MockClient(
+          (_) async => http.Response('<html>Server error</html>', 500),
+        ),
+      );
+      addTearDown(api.close);
+
+      await expectLater(
+        api.ambilMenu(),
+        throwsA(
+          isA<GagalServer>()
+              .having((error) => error.kode, 'kode', 500)
+              .having(
+                (error) => error.pesan,
+                'pesan',
+                'Tanggapan server tidak terbaca',
+              ),
+        ),
+      );
+    },
+  );
+
+  test('galat yang tidak dikenal tetap dilempar', () async {
+    final api = LayananApi(
+      client: MockClient((_) async {
+        throw StateError('unexpected programming error');
+      }),
+    );
+    addTearDown(api.close);
+
+    await expectLater(api.ambilMenu(), throwsA(isA<StateError>()));
   });
 }

@@ -1,19 +1,17 @@
 import 'package:flutter/widgets.dart';
 
 import 'data_dummy.dart';
-import 'galat_api.dart';
-import 'layanan_api.dart';
-import 'menu.dart';
+import '../services/galat_api.dart';
+import '../services/api_service.dart';
+import '../models/menu.dart';
 
 enum KeadaanMuatMenu { awal, memuat, berhasil, gagal }
 
 class MenuState extends ChangeNotifier {
-  MenuState({
-    this.muatSaatDibuat = false,
-    LayananApi? layananApi,
-  })  : _ownsLayananApi = layananApi == null,
-        _layananApi = layananApi ?? LayananApi(),
-        _menus = List.unmodifiable(muatMenuBanyak()) {
+  MenuState({this.muatSaatDibuat = false, LayananApi? layananApi})
+    : _ownsLayananApi = layananApi == null,
+      _layananApi = layananApi ?? LayananApi(),
+      _menus = List.unmodifiable(muatMenuBanyak()) {
     searchController.addListener(_handleSearchChanged);
     if (muatSaatDibuat) {
       muatDariServer();

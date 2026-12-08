@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'keranjang_state.dart';
+import '../state/keranjang_state.dart';
 
 class HalamanKeranjang extends StatelessWidget {
   const HalamanKeranjang({super.key});

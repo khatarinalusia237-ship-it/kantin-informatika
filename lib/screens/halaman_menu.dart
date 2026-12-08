@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'halaman_rinci_menu.dart';
-import 'jalur.dart';
-import 'menu.dart';
-import 'menu_state.dart';
-import 'pemilih_porsi_state.dart';
-import 'widget/kartu_galat.dart';
-import 'widget/pesan_kosong.dart';
+import '../navigation/jalur.dart';
+import '../models/menu.dart';
+import '../state/menu_state.dart';
+import '../state/pemilih_porsi_state.dart';
+import '../widgets/kartu_galat.dart';
+import '../widgets/pesan_kosong.dart';
 
 const warnaHitam = Color(0xFF08060A);
 const warnaPanel = Color(0xFF171219);
@@ -103,26 +103,27 @@ class HalamanMenu extends StatelessWidget {
                 pesan: menuState.pesanGalat ?? 'Gagal memuat menu',
                 onCobaLagi: menuState.muatDariServer,
               ),
-              KeadaanMuatMenu.berhasil => menuState.menus.isEmpty
-                  ? const PesanKosong(pesan: 'Belum ada menu hari ini')
-                  : hasil.isEmpty
-                  ? const Center(child: Text('Menu tidak ditemukan'))
-                  : ListView.builder(
-                      itemCount: hasil.length,
-                      itemBuilder: (context, indeks) {
-                        return KartuMenu(
-                          menu: hasil[indeks],
-                          onTap: () {
-                            Navigator.of(context).push<void>(
-                              MaterialPageRoute<void>(
-                                builder: (context) =>
-                                    HalamanRinciMenu(menu: hasil[indeks]),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
+              KeadaanMuatMenu.berhasil =>
+                menuState.menus.isEmpty
+                    ? const PesanKosong(pesan: 'Belum ada menu hari ini')
+                    : hasil.isEmpty
+                    ? const Center(child: Text('Menu tidak ditemukan'))
+                    : ListView.builder(
+                        itemCount: hasil.length,
+                        itemBuilder: (context, indeks) {
+                          return KartuMenu(
+                            menu: hasil[indeks],
+                            onTap: () {
+                              Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(
+                                  builder: (context) =>
+                                      HalamanRinciMenu(menu: hasil[indeks]),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
             },
           ),
           const PemilihPorsi(),

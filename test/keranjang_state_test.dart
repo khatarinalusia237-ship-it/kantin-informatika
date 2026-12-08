@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kantin_informatika/keranjang_state.dart';
-import 'package:kantin_informatika/menu.dart';
+import 'package:kantin_informatika/state/keranjang_state.dart';
+import 'package:kantin_informatika/models/menu.dart';
 
 void main() {
   const nasi = Menu(
