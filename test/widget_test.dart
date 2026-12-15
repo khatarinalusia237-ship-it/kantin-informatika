@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,9 +14,42 @@ import 'package:kantin_informatika/main.dart';
 import 'package:kantin_informatika/state/menu_state.dart';
 import 'package:kantin_informatika/models/menu.dart';
 import 'package:kantin_informatika/state/navigasi_state.dart';
+import 'package:kantin_informatika/lokal/sumber_lokal_pesanan.dart';
+import 'package:kantin_informatika/models/draft_pesanan.dart';
+import 'package:kantin_informatika/models/item_antrean.dart';
+import 'package:kantin_informatika/repositori/repositori_pesanan.dart';
+import 'package:kantin_informatika/repositori/repositori_pesanan_api.dart';
+import 'package:kantin_informatika/state/riwayat_pesanan_state.dart';
 import 'package:provider/provider.dart';
 
-Future<void> pumpKantin(WidgetTester tester, {http.Client? client}) async {
+class SumberLokalPesananPalsu extends SumberLokalPesanan {
+  final List<ItemAntrean> _antrean = [];
+
+  @override
+  Future<void> antrekan({
+    required String kunci,
+    required DraftPesanan draft,
+  }) async {
+    _antrean.add(
+      ItemAntrean(
+        id: _antrean.length + 1,
+        kunciIdempoten: kunci,
+        draft: draft,
+        percobaan: 0,
+        dibuatPada: DateTime.now(),
+      ),
+    );
+  }
+
+  @override
+  Future<List<ItemAntrean>> ambilAntreanMenunggu() async => _antrean;
+}
+
+Future<void> pumpKantin(
+  WidgetTester tester, {
+  http.Client? client,
+  SumberLokalPesanan? lokalPesanan,
+}) async {
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -72,6 +106,19 @@ Future<void> pumpKantin(WidgetTester tester, {http.Client? client}) async {
           ),
           dispose: (_, layananApi) => layananApi.close(),
         ),
+        Provider<SumberLokalPesanan>(
+          create: (_) => lokalPesanan ?? SumberLokalPesanan(),
+        ),
+        Provider<RepositoriPesanan>(
+          create: (context) => RepositoriPesananApi(
+            layanan: context.read<LayananApi>(),
+            lokal: context.read<SumberLokalPesanan>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              RiwayatPesananState(lokal: context.read<SumberLokalPesanan>()),
+        ),
         ChangeNotifierProvider(
           create: (context) => MenuState(
             muatSaatDibuat: true,
@@ -125,6 +172,11 @@ void main() {
           Provider<LayananApi>(
             create: (_) => LayananApi(client: klien),
             dispose: (_, layananApi) => layananApi.close(),
+          ),
+          Provider<SumberLokalPesanan>(create: (_) => SumberLokalPesanan()),
+          ChangeNotifierProvider(
+            create: (context) =>
+                RiwayatPesananState(lokal: context.read<SumberLokalPesanan>()),
           ),
           ChangeNotifierProvider(
             create: (context) =>
@@ -203,6 +255,9 @@ void main() {
     expect(find.text('Ada gangguan di server kami (503)'), findsOneWidget);
     expect(find.text('Coba lagi'), findsOneWidget);
     expect(find.text('Belum ada menu hari ini'), findsNothing);
+    expect(find.text('0 menu tersedia'), findsOneWidget);
+    expect(find.text('Total Rp0'), findsOneWidget);
+    expect(find.text('Nasi Goreng 1'), findsNothing);
 
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
@@ -369,6 +424,119 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('jumlah-porsi')), '3');
     await tekanPesan();
     expect(find.text('Di keranjang: 3 porsi'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('nama kosong tidak dikirim ke server atau masuk antrean', (
+    tester,
+  ) async {
+    var jumlahKirimPesanan = 0;
+    final klien = MockClient((request) async {
+      if (request.url.path == '/api/pesanan') {
+        jumlahKirimPesanan++;
+        return http.Response(
+          jsonEncode({'message': 'Nama pembeli wajib diisi'}),
+          422,
+        );
+      }
+
+      if (request.url.path == '/api/menu') {
+        return http.Response(
+          jsonEncode({
+            'status': 'berhasil',
+            'message': 'Data menu berhasil diambil',
+            'data': [
+              {
+                'id': 42,
+                'nama': 'Nasi Goreng',
+                'harga': 15000,
+                'kategori': 'makanan',
+                'tersedia': true,
+                'catatan': null,
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+
+      return http.Response('Not found', 404);
+    });
+
+    await pumpKantin(tester, client: klien);
+    await tester.tap(find.text('Nasi Goreng'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah melalui form'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('jumlah-porsi')), '1');
+    await tester.tap(find.text('Kirim pesanan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nama wajib diisi'), findsOneWidget);
+    expect(jumlahKirimPesanan, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pesanan offline dari form muncul di riwayat sebagai menunggu', (
+    tester,
+  ) async {
+    final lokal = SumberLokalPesananPalsu();
+    final klien = MockClient((request) async {
+      if (request.url.path == '/api/pesanan') {
+        throw const SocketException('Server mati');
+      }
+
+      if (request.url.path == '/api/menu') {
+        return http.Response(
+          jsonEncode({
+            'status': 'berhasil',
+            'message': 'Data menu berhasil diambil',
+            'data': [
+              {
+                'id': 42,
+                'nama': 'Nasi Goreng',
+                'harga': 15000,
+                'kategori': 'makanan',
+                'tersedia': true,
+                'catatan': null,
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+
+      return http.Response('Not found', 404);
+    });
+
+    await pumpKantin(tester, client: klien, lokalPesanan: lokal);
+    await tester.tap(find.text('Nasi Goreng'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah melalui form'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('nama-pemesan')), 'Budi');
+    await tester.enterText(find.byKey(const ValueKey('jumlah-porsi')), '1');
+    await tester.tap(find.text('Kirim pesanan'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Pesanan menunggu terkirim. Lihat tab Riwayat.'),
+      findsOneWidget,
+    );
+    expect(find.text('Di keranjang: 0 porsi'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Riwayat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Budi · 1 item'), findsOneWidget);
+    expect(find.text('Menunggu terkirim'), findsOneWidget);
+    expect(
+      find.textContaining('Nomor pesanan diberikan server'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

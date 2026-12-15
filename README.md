@@ -35,6 +35,28 @@ Flutter di terminal. Untuk target Windows, instal Visual Studio atau Visual
 Studio Build Tools dengan workload **Desktop development with C++**. Tekan
 `q` di terminal untuk menghentikan aplikasi.
 
+## Flavor Android
+
+Flavor `dev` menggunakan backend lokal pada emulator Android (`10.0.2.2:8000`),
+sedangkan `prod` menggunakan backend HTTPS yang dikonfigurasi untuk aplikasi.
+Keduanya dapat dipasang bersamaan:
+
+```powershell
+flutter run --flavor dev
+flutter run --flavor prod
+```
+
+Untuk menguji perubahan dan membuat APK debug dev:
+
+```powershell
+flutter analyze
+flutter test
+flutter build apk --flavor dev --debug
+```
+
+GitHub Actions menjalankan pemeriksaan tersebut pada push ke `main` dan setiap
+pull request. APK dev tersedia sebagai artifact jika build berhasil.
+
 ## Jalankan dari VS Code
 
 Pilih perangkat **Windows** pada pemilih perangkat Flutter, lalu tekan `F5`

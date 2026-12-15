@@ -94,6 +94,16 @@ class HalamanMenu extends StatelessWidget {
               ],
             ),
           ),
+          if (menuState.dariCache)
+            Container(
+              width: double.infinity,
+              color: Colors.amber.shade100,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text(
+                'Menampilkan data tersimpan per ${_format(menuState.diperbaruiPada)}',
+                style: const TextStyle(fontSize: 13),
+              ),
+            ),
           Expanded(
             child: switch (menuState.keadaan) {
               KeadaanMuatMenu.awal || KeadaanMuatMenu.memuat => const Center(
@@ -154,6 +164,13 @@ class HalamanMenu extends StatelessWidget {
       ),
     );
   }
+}
+
+String _format(DateTime? waktu) {
+  if (waktu == null) return '-';
+  final jam = waktu.hour.toString().padLeft(2, '0');
+  final menit = waktu.minute.toString().padLeft(2, '0');
+  return 'pukul $jam.$menit';
 }
 
 class KartuMenu extends StatelessWidget {

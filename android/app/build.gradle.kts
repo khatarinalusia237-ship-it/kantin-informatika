@@ -36,6 +36,17 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    flavorDimensions += "lingkungan"
+    productFlavors {
+        create("dev") {
+            dimension = "lingkungan"
+            applicationIdSuffix = ".dev"
+        }
+        create("prod") {
+            dimension = "lingkungan"
+        }
+    }
 }
 
 kotlin {

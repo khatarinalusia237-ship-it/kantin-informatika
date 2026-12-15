@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 import '../models/draft_pesanan.dart';
 import '../state/form_pesanan_state.dart';
 import '../services/galat_api.dart';
-import '../services/kunci_idempoten.dart';
-import '../services/api_service.dart';
 import '../models/menu.dart';
+import '../repositori/repositori_pesanan.dart';
+import '../state/riwayat_pesanan_state.dart';
 
 class FormPesanan extends StatelessWidget {
   const FormPesanan({super.key, required this.menu});
@@ -66,11 +66,22 @@ class _FormPesananView extends StatelessWidget {
     );
 
     try {
-      await context.read<LayananApi>().kirimPesanan(
-        draft,
-        kunciIdempoten: buatKunciIdempoten(),
-      );
+      final hasil = await context.read<RepositoriPesanan>().buatPesanan(draft);
       if (!context.mounted) return;
+
+      if (hasil.diantrekan) {
+        await context.read<RiwayatPesananState>().muat();
+        if (!context.mounted) return;
+        final messenger = ScaffoldMessenger.of(context);
+        Navigator.of(context).pop();
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Pesanan menunggu terkirim. Lihat tab Riwayat.'),
+          ),
+        );
+        return;
+      }
+
       Navigator.of(context).pop<int>(formState.quantity);
     } on GagalValidasi catch (e) {
       if (!context.mounted) return;

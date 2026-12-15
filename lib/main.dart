@@ -5,11 +5,19 @@ import 'screens/halaman_menu.dart'
     show warnaHitam, warnaPanel, warnaPink, warnaPinkMuda;
 import 'screens/halaman_tentang.dart';
 import 'screens/halaman_utama.dart';
+import 'screens/halaman_foto_menu.dart';
+import 'screens/halaman_lokasi.dart';
+import 'lokal/sumber_lokal.dart';
+import 'lokal/sumber_lokal_pesanan.dart';
+import 'repositori/repo_menu_api.dart';
+import 'repositori/repositori_pesanan.dart';
+import 'repositori/repositori_pesanan_api.dart';
 import 'state/keranjang_state.dart';
 import 'navigation/jalur.dart';
 import 'services/api_service.dart';
 import 'state/menu_state.dart';
 import 'state/navigasi_state.dart';
+import 'state/riwayat_pesanan_state.dart';
 
 export 'screens/halaman_menu.dart'
     show
@@ -29,10 +37,26 @@ void main() {
           create: (_) => LayananApi(),
           dispose: (_, layananApi) => layananApi.close(),
         ),
+        Provider<SumberLokalPesanan>(create: (_) => SumberLokalPesanan()),
+        Provider<RepositoriPesanan>(
+          create: (context) => RepositoriPesananApi(
+            layanan: context.read<LayananApi>(),
+            lokal: context.read<SumberLokalPesanan>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              RiwayatPesananState(lokal: context.read<SumberLokalPesanan>())
+                ..muat(),
+        ),
         ChangeNotifierProvider(
           create: (context) => MenuState(
             muatSaatDibuat: true,
             layananApi: context.read<LayananApi>(),
+            repositori: RepositoriMenuApi(
+              layanan: context.read<LayananApi>(),
+              lokal: SumberLokalMenu(),
+            ),
           ),
         ),
         ChangeNotifierProvider(create: (_) => NavigasiState()),
@@ -91,6 +115,8 @@ class AplikasiKantin extends StatelessWidget {
       routes: {
         Jalur.utama: (context) => const HalamanUtama(),
         Jalur.tentang: (context) => const HalamanTentang(),
+        Jalur.fotoMenu: (context) => const HalamanFotoMenu(),
+        Jalur.lokasi: (context) => const HalamanLokasi(),
       },
     );
   }

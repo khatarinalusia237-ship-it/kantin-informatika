@@ -1,17 +1,19 @@
 import 'package:flutter/widgets.dart';
 
-import 'data_dummy.dart';
 import '../services/galat_api.dart';
 import '../services/api_service.dart';
 import '../models/menu.dart';
+import '../repositori/repo_menu.dart';
 
 enum KeadaanMuatMenu { awal, memuat, berhasil, gagal }
 
 class MenuState extends ChangeNotifier {
-  MenuState({this.muatSaatDibuat = false, LayananApi? layananApi})
-    : _ownsLayananApi = layananApi == null,
-      _layananApi = layananApi ?? LayananApi(),
-      _menus = List.unmodifiable(muatMenuBanyak()) {
+  MenuState({
+    this.muatSaatDibuat = false,
+    LayananApi? layananApi,
+    this.repositori,
+  }) : _ownsLayananApi = layananApi == null,
+       _layananApi = layananApi ?? LayananApi() {
     searchController.addListener(_handleSearchChanged);
     if (muatSaatDibuat) {
       muatDariServer();
@@ -21,9 +23,12 @@ class MenuState extends ChangeNotifier {
   final bool muatSaatDibuat;
   final bool _ownsLayananApi;
   final LayananApi _layananApi;
-  List<Menu> _menus;
+  final RepositoriMenu? repositori;
+  List<Menu> _menus = const [];
   KeadaanMuatMenu _keadaan = KeadaanMuatMenu.awal;
   String? _pesanGalat;
+  bool _dariCache = false;
+  DateTime? _diperbaruiPada;
   bool _sedangMuat = false;
   final TextEditingController searchController = TextEditingController();
   String _query = '';
@@ -34,6 +39,8 @@ class MenuState extends ChangeNotifier {
   String? get pesanGalat => _pesanGalat;
   String get selectedCategory => _selectedCategory;
   bool get sedangMuat => _sedangMuat;
+  bool get dariCache => _dariCache;
+  DateTime? get diperbaruiPada => _diperbaruiPada;
 
   List<Menu> get filteredMenus {
     final normalizedQuery = _query.toLowerCase().trim();
@@ -77,12 +84,25 @@ class MenuState extends ChangeNotifier {
 
     _sedangMuat = true;
     _pesanGalat = null;
+    _dariCache = false;
+    _diperbaruiPada = null;
     _keadaan = KeadaanMuatMenu.memuat;
     notifyListeners();
 
     try {
-      final hasil = await _layananApi.ambilMenu();
-      _menus = List.unmodifiable(hasil);
+      final sumber = repositori;
+      if (sumber != null) {
+        await for (final hasil in sumber.pantauMenu()) {
+          _menus = List.unmodifiable(hasil.daftar);
+          _dariCache = hasil.dariCache;
+          _diperbaruiPada = hasil.diperbaruiPada;
+          _keadaan = KeadaanMuatMenu.berhasil;
+          notifyListeners();
+        }
+      } else {
+        final hasil = await _layananApi.ambilMenu();
+        _menus = List.unmodifiable(hasil);
+      }
       _keadaan = KeadaanMuatMenu.berhasil;
     } on GagalJaringan catch (e) {
       _pesanGalat = e.pesan;

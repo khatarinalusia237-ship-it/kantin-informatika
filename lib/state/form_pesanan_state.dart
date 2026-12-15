@@ -11,9 +11,9 @@ class FormPesananState extends ChangeNotifier {
   String? galatCatatan;
 
   FormPesananState() {
-    nameController.addListener(_handleFieldChanged);
-    quantityController.addListener(_handleFieldChanged);
-    catatanController.addListener(_handleFieldChanged);
+    nameController.addListener(_handleNameChanged);
+    quantityController.addListener(_handleQuantityChanged);
+    catatanController.addListener(_handleCatatanChanged);
   }
 
   bool get hasEdited => _hasEdited;
@@ -47,27 +47,38 @@ class FormPesananState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _handleFieldChanged() {
-    if (_hasEdited ||
-        (nameController.text.trim().isEmpty &&
-            quantityController.text.trim().isEmpty)) {
-      return;
-    }
+  void _handleNameChanged() {
+    final wasEdited = _hasEdited;
+    final hadError = galatNama != null;
+    _hasEdited = true;
+    galatNama = null;
+    if (!wasEdited || hadError) notifyListeners();
+  }
 
+  void _handleQuantityChanged() {
+    if (_hasEdited) return;
     _hasEdited = true;
     notifyListeners();
+  }
+
+  void _handleCatatanChanged() {
+    final wasEdited = _hasEdited;
+    final hadError = galatCatatan != null;
+    _hasEdited = true;
+    galatCatatan = null;
+    if (!wasEdited || hadError) notifyListeners();
   }
 
   @override
   void dispose() {
     nameController
-      ..removeListener(_handleFieldChanged)
+      ..removeListener(_handleNameChanged)
       ..dispose();
     quantityController
-      ..removeListener(_handleFieldChanged)
+      ..removeListener(_handleQuantityChanged)
       ..dispose();
     catatanController
-      ..removeListener(_handleFieldChanged)
+      ..removeListener(_handleCatatanChanged)
       ..dispose();
     super.dispose();
   }
